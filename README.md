@@ -126,12 +126,47 @@ flowchart LR
 | E-mail | Brevo (API) |
 | Deploy | **Render** com deploy automático a cada push · GitHub |
 
+## Segurança e privacidade (LGPD)
+
+**Acesso ao app da equipe**
+- Login com usuário + PIN guardado só como **hash** (Argon2 via `Bun.password`), nunca em texto.
+- **Limite de tentativas**: 5 erros por IP bloqueiam o login por 1 minuto (contra força bruta).
+- Sessão em **cookie `HttpOnly` + `Secure` + `SameSite=Lax`**: o JavaScript da página não lê o token, e o cookie só trafega em HTTPS.
+- **Permissões por papel e por unidade**, conferidas no servidor em cada rota: a recepção não mexe em agenda nem ajustes, e cada pessoa só vê as unidades em que trabalha.
+
+**Integração com o WhatsApp**
+- **Assinatura do webhook conferida** (HMAC-SHA256 com comparação em tempo constante) e, com parceiro de envio, **chave secreta no endereço**: ninguém consegue simular mensagens de clientes.
+- **Mensagens repetidas descartadas** pelo id da Meta (o mesmo pedido nunca vira duas reservas).
+- Fotos e áudios dos clientes são baixados **pelo servidor**: a chave do WhatsApp nunca chega ao celular da equipe.
+
+**Segredos e dados**
+- Chaves de IA, WhatsApp e e-mail só em **variáveis de ambiente** do servidor, nunca no código, no app ou no repositório. O endpoint de saúde mostra a versão no ar **sem expor nada**.
+- Todas as consultas ao banco são **parametrizadas** (sem SQL injection), e os textos vindos de clientes são escapados antes de aparecer no app.
+- Contratos, planilhas e dados de clientes ficam **fora do Git**. Telefones pessoais da equipe ficam só na configuração de produção.
+- A **IA só age sobre a conversa de quem está falando**: só cancela reservas do próprio telefone, e anotações internas nunca são mostradas ao cliente.
+
+**LGPD**
+- Aniversário guardado **só com consentimento**, com data do aceite registrada.
+- Cliente manda **SAIR** e para de receber mensagens automáticas na hora (e **VOLTAR** para reativar).
+- **Política de privacidade pública** no próprio sistema.
+- A lista de reservas enviada ao grupo da equipe vai **sem os telefones dos clientes**, e os relatórios trazem só números agregados.
+
 ## Qualidade
 
 - **5 suítes de testes de ponta a ponta** (app, robô, automações, agenda e mapa) rodando num PostgreSQL em memória, **sem gastar API** de IA nem de WhatsApp.
 - Toda mudança passa por checagem de tipos e pelos testes antes de ir para produção.
-- Segredos só no servidor (nunca no app nem no repositório), webhook com assinatura conferida, limite de tentativas no login.
 - Endpoint de saúde que mostra a versão no ar, para conferir cada deploy.
+
+## Como foi feito
+
+Desenvolvido com **IA como par de programação** (Claude Code), que escreveu boa parte do código. A minha parte foi a de engenharia e produto:
+
+- levantar as regras do negócio com o cliente (unidades, setores, mínimo de pessoas, quem atende cada assunto);
+- decidir a arquitetura, o que fica com a IA e o que fica com botões, e onde ficam as regras críticas (no banco);
+- testar tudo antes de ir ao ar: testes automatizados e conversas reais no WhatsApp, lendo conversa por conversa depois do lançamento para corrigir o que não estava certo;
+- cuidar da segurança e da LGPD, do deploy e da operação.
+
+Foi isso que permitiu sair do contrato para um sistema em produção em 17 dias.
 
 ---
 
