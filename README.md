@@ -130,9 +130,16 @@ flowchart LR
 
 **Acesso ao app da equipe**
 - Login com usuário + PIN guardado só como **hash** (Argon2 via `Bun.password`), nunca em texto.
-- **Limite de tentativas**: 5 erros por IP bloqueiam o login por 1 minuto (contra força bruta).
+- **Contra força bruta**: o login trava com 5 erros pelo **IP real** (o cabeçalho que o cliente consegue forjar não conta), 5 erros no mesmo usuário ou 30 erros no sistema inteiro em 10 minutos, e cada tentativa recusada fica registrada no log.
 - Sessão em **cookie `HttpOnly` + `Secure` + `SameSite=Lax`**: o JavaScript da página não lê o token, e o cookie só trafega em HTTPS.
 - **Permissões por papel e por unidade**, conferidas no servidor em cada rota: a recepção não mexe em agenda nem ajustes, e cada pessoa só vê as unidades em que trabalha.
+
+**Site avaliado nos padrões da OWASP**
+- **Cabeçalhos de segurança** em todas as respostas: CSP rígida (só scripts do próprio site, sem iframe de terceiros), HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener/Resource-Policy`.
+- **Nada de listagem de pastas** ("Index of") e **nenhum arquivo interno exposto**: `/.git`, `/.env`, código, banco e configuração dão 404, e só a pasta pública do app é servida (tentativas de subir de pasta são barradas).
+- O app interno pede aos buscadores para **não ser indexado** (`robots.txt` + `X-Robots-Tag`). Só a política de privacidade fica pública.
+- **Dependências auditadas** (`bun audit`, nenhuma vulnerabilidade conhecida) e **histórico do Git varrido** atrás de chaves: nenhum segredo commitado.
+- Cada item tem **teste automatizado**, para não voltar sem querer.
 
 **Integração com o WhatsApp**
 - **Assinatura do webhook conferida** (HMAC-SHA256 com comparação em tempo constante) e, com parceiro de envio, **chave secreta no endereço**: ninguém consegue simular mensagens de clientes.
